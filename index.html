@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>הבר שלי — MVP</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181c24;
+      --accent: #e59a3c;
+      --accent-soft: rgba(229, 154, 60, 0.16);
+      --text: #f3f5f8;
+      --muted: #9aa3b2;
+      --ok: #38b778;
+      --warn: #e0b14b;
+      --border: #282f3d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px 14px 48px;
+    }
+    h1 { margin: 0 0 4px; font-size: 1.35rem; }
+    .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 16px; }
+    .section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .section-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 10px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip {
+      border: 1px solid var(--border);
+      background: #12151b;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .chip.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #ffd399;
+      font-weight: 600;
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .btn.active { border-color: var(--accent); background: var(--accent-soft); }
+    .recipe {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .recipe-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .recipe-name { font-weight: 700; font-size: 1.05rem; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge.ok { background: rgba(56, 183, 120, 0.18); color: #7ae2ae; }
+    .badge.warn { background: rgba(224, 177, 75, 0.18); color: #f4d482; }
+    .badge.no { background: rgba(255, 255, 255, 0.06); color: var(--muted); }
+    .meta { color: var(--muted); font-size: 0.82rem; margin: 4px 0 10px; }
+    ul { margin: 0 0 10px; padding-right: 18px; font-size: 0.92rem; }
+    li { margin-bottom: 4px; }
+    .missing { color: #f4d482; font-size: 0.83rem; margin-bottom: 8px; }
+    .prep { font-size: 0.88rem; color: #d8dee9; border-top: 1px solid var(--border); padding-top: 8px; }
+  </style>
+</head>
+<body>
+  <h1>הבר שלי</h1>
+  <div class="sub">סימון מלאי נשמר אוטומטית בטלפון • MVP סשן 1</div>
+
+  <div class="section">
+    <div class="section-title">מה יש עכשיו בבית / בבר</div>
+    <div id="inventory" class="chips"></div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn active" data-filter="all">הכל</button>
+    <button class="btn" data-filter="ready">מוכן להכנה</button>
+    <button class="btn" data-filter="almost">חסר רכיב 1</button>
+    <button class="btn" id="multBtn" data-mult="1">כמות: x1</button>
+    <button class="btn" id="resetBtn">אפס סימון</button>
+  </div>
+
+  <div id="recipes"></div>
+
+  <script>
+    const STORAGE_KEY = "bar_mvp_inventory_v1";
+
+    const INGREDIENTS = [
+      "וויסקי",
+      "Drambuie",
+      "Disaronno",
+      "Grand Marnier",
+      "Unicum Orange Bitter",
+      "ורמוט",
+      "מיץ אשכוליות טרי",
+      "מיץ לימון טרי",
+      "מיץ רימון",
+      "שוופס לימונדה זירו",
+      "סירופ סוכר"
+    ];
+
+    const RECIPES = [
+      {
+        name: "Godfather סקוטי-איטלקי",
+        vibe: "חזק • ערב",
+        items: [
+          { name: "וויסקי", ml: 45 },
+          { name: "Disaronno", ml: 20 },
+          { name: "Drambuie", ml: 15 }
+        ],
+        prep: "בנייה בכוס אולד-פאשן עם קרח גדול, ערבוב עדין 15 שניות."
+      },
+      {
+        name: "שפריץ תפוז-מריר מרענן",
+        vibe: "מרענן • קליל",
+        items: [
+          { name: "Unicum Orange Bitter", ml: 40 },
+          { name: "מיץ אשכוליות טרי", ml: 50 },
+          { name: "שוופס לימונדה זירו", ml: 90 }
+        ],
+        prep: "למזוג על קרח בכוס גבוהה, לערבב קלות ולהוסיף קליפת הדרים."
+      },
+      {
+        name: "הדרים חמוץ-אגוזי",
+        vibe: "חמוץ-מריר • מאוזן",
+        items: [
+          { name: "Disaronno", ml: 45 },
+          { name: "מיץ לימון טרי", ml: 25 },
+          { name: "מיץ אשכוליות טרי", ml: 30 }
+        ],
+        prep: "לשקשק חזק עם קרח ולסנן לכוס מקוררת."
+      },
+      {
+        name: "מנהטן / קלאסי מריר-מתוק",
+        vibe: "קלאסי • ארומטי",
+        items: [
+          { name: "וויסקי", ml: 50 },
+          { name: "ורמוט", ml: 25 },
+          { name: "Grand Marnier", ml: 10 }
+        ],
+        prep: "לערבב עם קרח בכוס ערבוב ולסנן."
+      },
+      {
+        name: "רימון-הדרים קליל",
+        vibe: "חמצמץ • שפריץ",
+        items: [
+          { name: "Grand Marnier", ml: 35 },
+          { name: "מיץ רימון", ml: 45 },
+          { name: "שוופס לימונדה זירו", ml: 80 }
+        ],
+        prep: "למזוג על קרח, להשלים עם שוופס ולערבב בעדינות."
+      }
+    ];
+
+    let owned = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+    let filterMode = "all";
+    let multiplier = 1;
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...owned]));
+    }
+
+    function renderInventory() {
+      const box = document.getElementById("inventory");
+      box.innerHTML = "";
+      INGREDIENTS.forEach((name) => {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "chip" + (owned.has(name) ? " active" : "");
+        el.textContent = name;
+        el.onclick = () => {
+          if (owned.has(name)) owned.delete(name);
+          else owned.add(name);
+          save();
+          renderInventory();
+          renderRecipes();
+        };
+        box.appendChild(el);
+      });
+    }
+
+    function renderRecipes() {
+      const container = document.getElementById("recipes");
+      container.innerHTML = "";
+
+      const enriched = RECIPES.map((r) => {
+        const missing = r.items.filter((i) => !owned.has(i.name)).map((i) => i.name);
+        return { ...r, missing, countMissing: missing.length };
+      }).sort((a, b) => a.countMissing - b.countMissing);
+
+      const filtered = enriched.filter((r) => {
+        if (filterMode === "ready") return r.countMissing === 0;
+        if (filterMode === "almost") return r.countMissing === 1;
+        return true;
+      });
+
+      if (!filtered.length) {
+        container.innerHTML = '<div class="section">אין מתכונים שמתאימים לפילטר הנוכחי.</div>';
+        return;
+      }
+
+      filtered.forEach((r) => {
+        const card = document.createElement("div");
+        card.className = "recipe";
+
+        let badgeClass = "no", badgeText = `חסרים ${r.countMissing}`;
+        if (r.countMissing === 0) { badgeClass = "ok"; badgeText = "מוכן"; }
+        else if (r.countMissing === 1) { badgeClass = "warn"; badgeText = "חסר 1"; }
+
+        const itemsHtml = r.items
+          .map((i) => {
+            const mark = owned.has(i.name) ? "✓" : "✕";
+            return `<li>${mark} ${i.name} — <strong>${i.ml * multiplier} מ"ל</strong></li>`;
+          })
+          .join("");
+
+        const missingHtml = r.missing.length
+          ? `<div class="missing">חסר: ${r.missing.join(", ")}</div>`
+          : "";
+
+        card.innerHTML = `
+          <div class="recipe-top">
+            <div class="recipe-name">${r.name}</div>
+            <span class="badge ${badgeClass}">${badgeText}</span>
+          </div>
+          <div class="meta">${r.vibe}</div>
+          <ul>${itemsHtml}</ul>
+          ${missingHtml}
+          <div class="prep">${r.prep}</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    document.querySelectorAll("[data-filter]").forEach((btn) => {
+      btn.onclick = () => {
+        filterMode = btn.dataset.filter;
+        document.querySelectorAll("[data-filter]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderRecipes();
+      };
+    });
+
+    const multBtn = document.getElementById("multBtn");
+    multBtn.onclick = () => {
+      multiplier = multiplier === 1 ? 2 : 1;
+      multBtn.dataset.mult = String(multiplier);
+      multBtn.textContent = `כמות: x${multiplier}`;
+      renderRecipes();
+    };
+
+    document.getElementById("resetBtn").onclick = () => {
+      owned.clear();
+      save();
+      renderInventory();
+      renderRecipes();
+    };
+
+    renderInventory();
+    renderRecipes();
+  </script>
+</body>
+</html>
