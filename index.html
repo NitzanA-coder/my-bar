@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>הבר שלי — MVP</title>
+  <title>הבר שלי</title>
   <style>
     :root {
       --bg: #0f1115;
@@ -14,6 +14,7 @@
       --muted: #9aa3b2;
       --ok: #38b778;
       --warn: #e0b14b;
+      --danger: #e06c75;
       --border: #282f3d;
     }
     * { box-sizing: border-box; }
@@ -67,6 +68,44 @@
       cursor: pointer;
     }
     .btn.active { border-color: var(--accent); background: var(--accent-soft); }
+    .btn.primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #12151b;
+      font-weight: 700;
+    }
+    .btn.danger {
+      border-color: rgba(224, 108, 117, 0.4);
+      color: var(--danger);
+      background: transparent;
+      padding: 4px 8px;
+      font-size: 0.78rem;
+    }
+    .hidden { display: none; }
+    .form-row { margin-bottom: 10px; }
+    .form-row label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, textarea {
+      width: 100%;
+      background: #12151b;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    .ing-input-row {
+      display: grid;
+      grid-template-columns: 1fr 82px auto;
+      gap: 8px;
+      margin-bottom: 8px;
+      align-items: center;
+    }
     .recipe {
       background: var(--card);
       border: 1px solid var(--border);
@@ -90,12 +129,21 @@
     ul { margin: 0 0 10px; padding-right: 18px; font-size: 0.92rem; }
     li { margin-bottom: 4px; }
     .missing { color: #f4d482; font-size: 0.83rem; margin-bottom: 8px; }
-    .prep { font-size: 0.88rem; color: #d8dee9; border-top: 1px solid var(--border); padding-top: 8px; }
+    .prep {
+      font-size: 0.88rem;
+      color: #d8dee9;
+      border-top: 1px solid var(--border);
+      padding-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
   </style>
 </head>
 <body>
   <h1>הבר שלי</h1>
-  <div class="sub">סימון מלאי נשמר אוטומטית בטלפון • MVP סשן 1</div>
+  <div class="sub">סימון מלאי ומתכונים אישיים נשמרים אוטומטית בטלפון</div>
 
   <div class="section">
     <div class="section-title">מה יש עכשיו בבית / בבר</div>
@@ -103,6 +151,7 @@
   </div>
 
   <div class="toolbar">
+    <button class="btn primary" id="toggleFormBtn">+ מתכון חדש</button>
     <button class="btn active" data-filter="all">הכל</button>
     <button class="btn" data-filter="ready">מוכן להכנה</button>
     <button class="btn" data-filter="almost">חסר רכיב 1</button>
@@ -110,12 +159,41 @@
     <button class="btn" id="resetBtn">אפס סימון</button>
   </div>
 
+  <div id="addFormSection" class="section hidden">
+    <div class="section-title">הוספת קוקטייל חדש</div>
+    <form id="addRecipeForm">
+      <div class="form-row">
+        <label for="rName">שם הקוקטייל</label>
+        <input id="rName" type="text" placeholder="למשל: אולד פאשן כתום" required />
+      </div>
+      <div class="form-row">
+        <label for="rVibe">סגנון / פרופיל טעם</label>
+        <input id="rVibe" type="text" placeholder="למשל: מרענן • הדרי" />
+      </div>
+      <div class="form-row">
+        <label>מרכיבים (אפשר לבחור קיים או להקליד חדש)</label>
+        <div id="ingInputs"></div>
+        <button type="button" class="btn" id="addIngRowBtn">+ הוסף שורת מרכיב</button>
+      </div>
+      <div class="form-row">
+        <label for="rPrep">אופן הכנה קצר</label>
+        <textarea id="rPrep" rows="2" placeholder="למזוג על קרח ולערבב בעדינות"></textarea>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="submit" class="btn primary">שמור מתכון</button>
+        <button type="button" class="btn" id="cancelFormBtn">ביטול</button>
+      </div>
+    </form>
+  </div>
+
+  <datalist id="ingredientsList"></datalist>
   <div id="recipes"></div>
 
   <script>
-    const STORAGE_KEY = "bar_mvp_inventory_v1";
+    const INVENTORY_KEY = "bar_mvp_inventory_v1";
+    const CUSTOM_RECIPES_KEY = "bar_mvp_custom_recipes_v1";
 
-    const INGREDIENTS = [
+    const BASE_INGREDIENTS = [
       "וויסקי",
       "Drambuie",
       "Disaronno",
@@ -129,8 +207,9 @@
       "סירופ סוכר"
     ];
 
-    const RECIPES = [
+    const BASE_RECIPES = [
       {
+        id: "base_1",
         name: "Godfather סקוטי-איטלקי",
         vibe: "חזק • ערב",
         items: [
@@ -141,6 +220,7 @@
         prep: "בנייה בכוס אולד-פאשן עם קרח גדול, ערבוב עדין 15 שניות."
       },
       {
+        id: "base_2",
         name: "שפריץ תפוז-מריר מרענן",
         vibe: "מרענן • קליל",
         items: [
@@ -151,6 +231,7 @@
         prep: "למזוג על קרח בכוס גבוהה, לערבב קלות ולהוסיף קליפת הדרים."
       },
       {
+        id: "base_3",
         name: "הדרים חמוץ-אגוזי",
         vibe: "חמוץ-מריר • מאוזן",
         items: [
@@ -161,6 +242,7 @@
         prep: "לשקשק חזק עם קרח ולסנן לכוס מקוררת."
       },
       {
+        id: "base_4",
         name: "מנהטן / קלאסי מריר-מתוק",
         vibe: "קלאסי • ארומטי",
         items: [
@@ -171,6 +253,7 @@
         prep: "לערבב עם קרח בכוס ערבוב ולסנן."
       },
       {
+        id: "base_5",
         name: "רימון-הדרים קליל",
         vibe: "חמצמץ • שפריץ",
         items: [
@@ -182,18 +265,34 @@
       }
     ];
 
-    let owned = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+    let owned = new Set(JSON.parse(localStorage.getItem(INVENTORY_KEY) || "[]"));
+    let customRecipes = JSON.parse(localStorage.getItem(CUSTOM_RECIPES_KEY) || "[]");
     let filterMode = "all";
     let multiplier = 1;
 
-    function save() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify([...owned]));
+    function saveInventory() {
+      localStorage.setItem(INVENTORY_KEY, JSON.stringify([...owned]));
+    }
+
+    function saveCustomRecipes() {
+      localStorage.setItem(CUSTOM_RECIPES_KEY, JSON.stringify(customRecipes));
+    }
+
+    function getAllIngredients() {
+      const all = new Set(BASE_INGREDIENTS);
+      customRecipes.forEach((r) => r.items.forEach((i) => all.add(i.name)));
+      return [...all];
+    }
+
+    function renderIngredientsDatalist() {
+      const dl = document.getElementById("ingredientsList");
+      dl.innerHTML = getAllIngredients().map((n) => `<option value="${n}"></option>`).join("");
     }
 
     function renderInventory() {
       const box = document.getElementById("inventory");
       box.innerHTML = "";
-      INGREDIENTS.forEach((name) => {
+      getAllIngredients().forEach((name) => {
         const el = document.createElement("button");
         el.type = "button";
         el.className = "chip" + (owned.has(name) ? " active" : "");
@@ -201,19 +300,21 @@
         el.onclick = () => {
           if (owned.has(name)) owned.delete(name);
           else owned.add(name);
-          save();
+          saveInventory();
           renderInventory();
           renderRecipes();
         };
         box.appendChild(el);
       });
+      renderIngredientsDatalist();
     }
 
     function renderRecipes() {
       const container = document.getElementById("recipes");
       container.innerHTML = "";
+      const allRecipes = [...customRecipes, ...BASE_RECIPES];
 
-      const enriched = RECIPES.map((r) => {
+      const enriched = allRecipes.map((r) => {
         const missing = r.items.filter((i) => !owned.has(i.name)).map((i) => i.name);
         return { ...r, missing, countMissing: missing.length };
       }).sort((a, b) => a.countMissing - b.countMissing);
@@ -248,19 +349,99 @@
           ? `<div class="missing">חסר: ${r.missing.join(", ")}</div>`
           : "";
 
+        const deleteBtnHtml = r.isCustom
+          ? `<button class="btn danger" data-del="${r.id}">מחק</button>`
+          : "";
+
         card.innerHTML = `
           <div class="recipe-top">
             <div class="recipe-name">${r.name}</div>
             <span class="badge ${badgeClass}">${badgeText}</span>
           </div>
-          <div class="meta">${r.vibe}</div>
+          <div class="meta">${r.vibe || "מותאם אישית"}</div>
           <ul>${itemsHtml}</ul>
           ${missingHtml}
-          <div class="prep">${r.prep}</div>
+          <div class="prep">
+            <span>${r.prep || ""}</span>
+            ${deleteBtnHtml}
+          </div>
         `;
+
+        const delBtn = card.querySelector("[data-del]");
+        if (delBtn) {
+          delBtn.onclick = () => {
+            customRecipes = customRecipes.filter((cr) => cr.id !== r.id);
+            saveCustomRecipes();
+            renderInventory();
+            renderRecipes();
+          };
+        }
+
         container.appendChild(card);
       });
     }
+
+    function addIngredientRow() {
+      const wrap = document.getElementById("ingInputs");
+      const row = document.createElement("div");
+      row.className = "ing-input-row";
+      row.innerHTML = `
+        <input type="text" list="ingredientsList" placeholder="שם מרכיב" class="ing-name" required />
+        <input type="number" min="1" placeholder='מ"ל' class="ing-ml" required />
+        <button type="button" class="btn danger">✕</button>
+      `;
+      row.querySelector("button").onclick = () => {
+        if (wrap.children.length > 1) row.remove();
+      };
+      wrap.appendChild(row);
+    }
+
+    const addFormSection = document.getElementById("addFormSection");
+    document.getElementById("toggleFormBtn").onclick = () => {
+      addFormSection.classList.toggle("hidden");
+      if (!document.getElementById("ingInputs").children.length) {
+        addIngredientRow();
+        addIngredientRow();
+      }
+    };
+
+    document.getElementById("cancelFormBtn").onclick = () => {
+      addFormSection.classList.add("hidden");
+    };
+
+    document.getElementById("addIngRowBtn").onclick = addIngredientRow;
+
+    document.getElementById("addRecipeForm").onsubmit = (e) => {
+      e.preventDefault();
+      const name = document.getElementById("rName").value.trim();
+      const vibe = document.getElementById("rVibe").value.trim();
+      const prep = document.getElementById("rPrep").value.trim();
+
+      const items = [...document.querySelectorAll(".ing-input-row")]
+        .map((row) => ({
+          name: row.querySelector(".ing-name").value.trim(),
+          ml: Number(row.querySelector(".ing-ml").value)
+        }))
+        .filter((i) => i.name && i.ml > 0);
+
+      if (!name || !items.length) return;
+
+      customRecipes.unshift({
+        id: "custom_" + Date.now(),
+        isCustom: true,
+        name,
+        vibe,
+        items,
+        prep
+      });
+
+      saveCustomRecipes();
+      e.target.reset();
+      document.getElementById("ingInputs").innerHTML = "";
+      addFormSection.classList.add("hidden");
+      renderInventory();
+      renderRecipes();
+    };
 
     document.querySelectorAll("[data-filter]").forEach((btn) => {
       btn.onclick = () => {
@@ -281,7 +462,7 @@
 
     document.getElementById("resetBtn").onclick = () => {
       owned.clear();
-      save();
+      saveInventory();
       renderInventory();
       renderRecipes();
     };
