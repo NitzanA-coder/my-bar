@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f1115" />
+  <link rel="manifest" href="./manifest.json" />
   <title>הבר שלי</title>
   <style>
     :root {
@@ -26,7 +28,28 @@
       padding: 16px 14px 48px;
     }
     h1 { margin: 0 0 4px; font-size: 1.35rem; }
-    .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 16px; }
+    .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 14px; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: #ffd399;
+    }
     .section {
       background: var(--card);
       border: 1px solid var(--border);
@@ -89,7 +112,7 @@
       color: var(--muted);
       margin-bottom: 4px;
     }
-    input, textarea {
+    input, textarea, select {
       width: 100%;
       background: #12151b;
       border: 1px solid var(--border);
@@ -112,6 +135,11 @@
       border-radius: 14px;
       padding: 14px;
       margin-bottom: 12px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .recipe.highlight {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft), 0 8px 24px rgba(0,0,0,0.45);
     }
     .recipe-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .recipe-name { font-weight: 700; font-size: 1.05rem; }
@@ -139,59 +167,153 @@
       align-items: center;
       gap: 8px;
     }
+    .notes-area {
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+    .stars {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+    .star-btn {
+      background: transparent;
+      border: none;
+      font-size: 1.25rem;
+      color: #3c4454;
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1;
+    }
+    .star-btn.filled { color: var(--accent); }
+    .note-input {
+      font-size: 0.84rem;
+      padding: 7px 9px;
+      border-radius: 8px;
+    }
+    .conv-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #232834;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      z-index: 50;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    }
   </style>
 </head>
 <body>
   <h1>הבר שלי</h1>
-  <div class="sub">סימון מלאי ומתכונים אישיים נשמרים אוטומטית בטלפון</div>
+  <div class="sub">מלאי, מתכונים אישיים, דירוגים והמרות • נשמר אוטומטית</div>
 
-  <div class="section">
-    <div class="section-title">מה יש עכשיו בבית / בבר</div>
-    <div id="inventory" class="chips"></div>
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="recipesTab">קוקטיילים ומלאי</button>
+    <button class="tab-btn" data-tab="toolsTab">סירופים והמרות</button>
   </div>
 
-  <div class="toolbar">
-    <button class="btn primary" id="toggleFormBtn">+ מתכון חדש</button>
-    <button class="btn active" data-filter="all">הכל</button>
-    <button class="btn" data-filter="ready">מוכן להכנה</button>
-    <button class="btn" data-filter="almost">חסר רכיב 1</button>
-    <button class="btn" id="multBtn" data-mult="1">כמות: x1</button>
-    <button class="btn" id="resetBtn">אפס סימון</button>
+  <div id="recipesTab">
+    <div class="section">
+      <div class="section-title">מה יש עכשיו בבית / בבר</div>
+      <div id="inventory" class="chips"></div>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn primary" id="toggleFormBtn">+ מתכון חדש</button>
+      <button class="btn" id="surpriseBtn">🎲 הפתע אותי</button>
+      <button class="btn active" data-filter="all">הכל</button>
+      <button class="btn" data-filter="ready">מוכן להכנה</button>
+      <button class="btn" data-filter="almost">חסר רכיב 1</button>
+      <button class="btn" id="multBtn" data-mult="1">כמות: x1</button>
+      <button class="btn" id="resetBtn">אפס סימון</button>
+    </div>
+
+    <div id="addFormSection" class="section hidden">
+      <div class="section-title">הוספת קוקטייל חדש</div>
+      <form id="addRecipeForm">
+        <div class="form-row">
+          <label for="rName">שם הקוקטייל</label>
+          <input id="rName" type="text" placeholder="למשל: אולד פאשן כתום" required />
+        </div>
+        <div class="form-row">
+          <label for="rVibe">סגנון / פרופיל טעם</label>
+          <input id="rVibe" type="text" placeholder="למשל: מרענן • הדרי" />
+        </div>
+        <div class="form-row">
+          <label>מרכיבים (אפשר לבחור קיים או להקליד חדש)</label>
+          <div id="ingInputs"></div>
+          <button type="button" class="btn" id="addIngRowBtn">+ הוסף שורת מרכיב</button>
+        </div>
+        <div class="form-row">
+          <label for="rPrep">אופן הכנה קצר</label>
+          <textarea id="rPrep" rows="2" placeholder="למזוג על קרח ולערבב בעדינות"></textarea>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button type="submit" class="btn primary">שמור מתכון</button>
+          <button type="button" class="btn" id="cancelFormBtn">ביטול</button>
+        </div>
+      </form>
+    </div>
+
+    <datalist id="ingredientsList"></datalist>
+    <div id="recipes"></div>
   </div>
 
-  <div id="addFormSection" class="section hidden">
-    <div class="section-title">הוספת קוקטייל חדש</div>
-    <form id="addRecipeForm">
-      <div class="form-row">
-        <label for="rName">שם הקוקטייל</label>
-        <input id="rName" type="text" placeholder="למשל: אולד פאשן כתום" required />
+  <div id="toolsTab" class="hidden">
+    <div class="section">
+      <div class="section-title">ממיר מהיר: אונקיות (oz) ↔ מיליליטרים (מ"ל)</div>
+      <div class="conv-grid">
+        <div class="form-row">
+          <label for="ozInput">אונקיות (oz)</label>
+          <input id="ozInput" type="number" step="0.25" placeholder="למשל 1.5" />
+        </div>
+        <div class="form-row">
+          <label for="mlInput">מיליליטרים (מ"ל)</label>
+          <input id="mlInput" type="number" step="1" placeholder="למשל 45" />
+        </div>
       </div>
-      <div class="form-row">
-        <label for="rVibe">סגנון / פרופיל טעם</label>
-        <input id="rVibe" type="text" placeholder="למשל: מרענן • הדרי" />
-      </div>
-      <div class="form-row">
-        <label>מרכיבים (אפשר לבחור קיים או להקליד חדש)</label>
-        <div id="ingInputs"></div>
-        <button type="button" class="btn" id="addIngRowBtn">+ הוסף שורת מרכיב</button>
-      </div>
-      <div class="form-row">
-        <label for="rPrep">אופן הכנה קצר</label>
-        <textarea id="rPrep" rows="2" placeholder="למזוג על קרח ולערבב בעדינות"></textarea>
-      </div>
-      <div style="display:flex; gap:8px;">
-        <button type="submit" class="btn primary">שמור מתכון</button>
-        <button type="button" class="btn" id="cancelFormBtn">ביטול</button>
-      </div>
-    </form>
+      <div class="meta" style="margin:0;">כלל אצבע: 1 oz ≈ 30 מ"ל (מדויק: 29.57 מ"ל) • 1 כף ≈ 15 מ"ל • 1 דש ≈ 1 מ"ל</div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">סירופ סוכר 1:1 (רגיל)</div>
+      <ul>
+        <li>יחס נפחי/משקלי שווה של סוכר לבן ומים חמים (למשל 100 גרם סוכר + 100 מ"ל מים).</li>
+        <li>מערבבים עד המסה מלאה ומקררים. נשמר במקרר עד כשבועיים–שלושה.</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <div class="section-title">סירופ סוכר עשיר 2:1 (Rich)</div>
+      <ul>
+        <li>2 חלקי סוכר על 1 חלק מים (למשל 200 גרם סוכר + 100 מ"ל מים).</li>
+        <li>ממיסים על אש נמוכה בלי להרתיח חזק. מרקם סמיך יותר ונשמר זמן רב יותר במקרר.</li>
+      </ul>
+    </div>
+
+    <div class="section">
+      <div class="section-title">מחשבון מהיר ליחסי סאוור (Sour)</div>
+      <div class="meta">יחס קלאסי מאוזן: <strong>2 חזק : 1 חמוץ : 0.75 מתוק</strong> (למשל 60 מ"ל בסיס, 30 מ"ל לימון, 20–22 מ"ל סירופ סוכר).</div>
+    </div>
   </div>
 
-  <datalist id="ingredientsList"></datalist>
-  <div id="recipes"></div>
+  <div id="toast" class="toast hidden"></div>
 
   <script>
     const INVENTORY_KEY = "bar_mvp_inventory_v1";
     const CUSTOM_RECIPES_KEY = "bar_mvp_custom_recipes_v1";
+    const META_KEY = "bar_mvp_recipe_meta_v1";
 
     const BASE_INGREDIENTS = [
       "וויסקי",
@@ -267,15 +389,31 @@
 
     let owned = new Set(JSON.parse(localStorage.getItem(INVENTORY_KEY) || "[]"));
     let customRecipes = JSON.parse(localStorage.getItem(CUSTOM_RECIPES_KEY) || "[]");
+    let recipeMeta = JSON.parse(localStorage.getItem(META_KEY) || "{}");
     let filterMode = "all";
     let multiplier = 1;
+    let highlightedId = null;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add("hidden"), 2500);
+    }
 
     function saveInventory() {
       localStorage.setItem(INVENTORY_KEY, JSON.stringify([...owned]));
     }
-
     function saveCustomRecipes() {
       localStorage.setItem(CUSTOM_RECIPES_KEY, JSON.stringify(customRecipes));
+    }
+    function saveMeta() {
+      localStorage.setItem(META_KEY, JSON.stringify(recipeMeta));
+    }
+
+    function getMeta(id) {
+      return recipeMeta[id] || { rating: 0, note: "" };
     }
 
     function getAllIngredients() {
@@ -309,15 +447,19 @@
       renderIngredientsDatalist();
     }
 
+    function getEnrichedRecipes() {
+      return [...customRecipes, ...BASE_RECIPES]
+        .map((r) => {
+          const missing = r.items.filter((i) => !owned.has(i.name)).map((i) => i.name);
+          return { ...r, missing, countMissing: missing.length };
+        })
+        .sort((a, b) => a.countMissing - b.countMissing);
+    }
+
     function renderRecipes() {
       const container = document.getElementById("recipes");
       container.innerHTML = "";
-      const allRecipes = [...customRecipes, ...BASE_RECIPES];
-
-      const enriched = allRecipes.map((r) => {
-        const missing = r.items.filter((i) => !owned.has(i.name)).map((i) => i.name);
-        return { ...r, missing, countMissing: missing.length };
-      }).sort((a, b) => a.countMissing - b.countMissing);
+      const enriched = getEnrichedRecipes();
 
       const filtered = enriched.filter((r) => {
         if (filterMode === "ready") return r.countMissing === 0;
@@ -331,8 +473,10 @@
       }
 
       filtered.forEach((r) => {
+        const m = getMeta(r.id);
         const card = document.createElement("div");
-        card.className = "recipe";
+        card.className = "recipe" + (highlightedId === r.id ? " highlight" : "");
+        card.id = "card_" + r.id;
 
         let badgeClass = "no", badgeText = `חסרים ${r.countMissing}`;
         if (r.countMissing === 0) { badgeClass = "ok"; badgeText = "מוכן"; }
@@ -353,6 +497,10 @@
           ? `<button class="btn danger" data-del="${r.id}">מחק</button>`
           : "";
 
+        const starsHtml = [1, 2, 3, 4, 5]
+          .map((n) => `<button type="button" class="star-btn ${m.rating >= n ? "filled" : ""}" data-rate="${n}">★</button>`)
+          .join("");
+
         card.innerHTML = `
           <div class="recipe-top">
             <div class="recipe-name">${r.name}</div>
@@ -365,13 +513,40 @@
             <span>${r.prep || ""}</span>
             ${deleteBtnHtml}
           </div>
+          <div class="notes-area">
+            <div class="stars">
+              <span class="meta" style="margin:0;">דירוג:</span>
+              ${starsHtml}
+            </div>
+            <input class="note-input" type="text" placeholder="הערה אישית (למשל: פחות לימון, קרח גדול)..." value="${(m.note || "").replace(/"/g, "&quot;")}" />
+          </div>
         `;
+
+        card.querySelectorAll("[data-rate]").forEach((btn) => {
+          btn.onclick = () => {
+            const val = Number(btn.dataset.rate);
+            const cur = getMeta(r.id);
+            recipeMeta[r.id] = { ...cur, rating: cur.rating === val ? 0 : val };
+            saveMeta();
+            renderRecipes();
+          };
+        });
+
+        const noteInput = card.querySelector(".note-input");
+        noteInput.onchange = () => {
+          const cur = getMeta(r.id);
+          recipeMeta[r.id] = { ...cur, note: noteInput.value.trim() };
+          saveMeta();
+          showToast("ההערה נשמרה");
+        };
 
         const delBtn = card.querySelector("[data-del]");
         if (delBtn) {
           delBtn.onclick = () => {
             customRecipes = customRecipes.filter((cr) => cr.id !== r.id);
+            delete recipeMeta[r.id];
             saveCustomRecipes();
+            saveMeta();
             renderInventory();
             renderRecipes();
           };
@@ -396,6 +571,16 @@
       wrap.appendChild(row);
     }
 
+    document.querySelectorAll("[data-tab]").forEach((btn) => {
+      btn.onclick = () => {
+        document.querySelectorAll("[data-tab]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        document.getElementById("recipesTab").classList.toggle("hidden", target !== "recipesTab");
+        document.getElementById("toolsTab").classList.toggle("hidden", target !== "toolsTab");
+      };
+    });
+
     const addFormSection = document.getElementById("addFormSection");
     document.getElementById("toggleFormBtn").onclick = () => {
       addFormSection.classList.toggle("hidden");
@@ -404,11 +589,7 @@
         addIngredientRow();
       }
     };
-
-    document.getElementById("cancelFormBtn").onclick = () => {
-      addFormSection.classList.add("hidden");
-    };
-
+    document.getElementById("cancelFormBtn").onclick = () => addFormSection.classList.add("hidden");
     document.getElementById("addIngRowBtn").onclick = addIngredientRow;
 
     document.getElementById("addRecipeForm").onsubmit = (e) => {
@@ -416,31 +597,46 @@
       const name = document.getElementById("rName").value.trim();
       const vibe = document.getElementById("rVibe").value.trim();
       const prep = document.getElementById("rPrep").value.trim();
-
       const items = [...document.querySelectorAll(".ing-input-row")]
         .map((row) => ({
           name: row.querySelector(".ing-name").value.trim(),
           ml: Number(row.querySelector(".ing-ml").value)
         }))
         .filter((i) => i.name && i.ml > 0);
-
       if (!name || !items.length) return;
 
-      customRecipes.unshift({
-        id: "custom_" + Date.now(),
-        isCustom: true,
-        name,
-        vibe,
-        items,
-        prep
-      });
-
+      customRecipes.unshift({ id: "custom_" + Date.now(), isCustom: true, name, vibe, items, prep });
       saveCustomRecipes();
       e.target.reset();
       document.getElementById("ingInputs").innerHTML = "";
       addFormSection.classList.add("hidden");
       renderInventory();
       renderRecipes();
+      showToast("המתכון נשמר!");
+    };
+
+    document.getElementById("surpriseBtn").onclick = () => {
+      const enriched = getEnrichedRecipes();
+      let pool = enriched.filter((r) => r.countMissing === 0);
+      let label = "מוכן להכנה";
+      if (!pool.length) {
+        pool = enriched.filter((r) => r.countMissing <= 1);
+        label = "חסר לכל היותר רכיב 1";
+      }
+      if (!pool.length) {
+        pool = enriched;
+        label = "אקראי מהרשימה";
+      }
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      highlightedId = pick.id;
+      filterMode = "all";
+      document.querySelectorAll("[data-filter]").forEach((b) => {
+        b.classList.toggle("active", b.dataset.filter === "all");
+      });
+      renderRecipes();
+      const el = document.getElementById("card_" + pick.id);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      showToast(`נבחר (${label}): ${pick.name}`);
     };
 
     document.querySelectorAll("[data-filter]").forEach((btn) => {
@@ -466,6 +662,21 @@
       renderInventory();
       renderRecipes();
     };
+
+    const ozInput = document.getElementById("ozInput");
+    const mlInput = document.getElementById("mlInput");
+    ozInput.oninput = () => {
+      const v = parseFloat(ozInput.value);
+      mlInput.value = isNaN(v) ? "" : Math.round(v * 29.5735);
+    };
+    mlInput.oninput = () => {
+      const v = parseFloat(mlInput.value);
+      ozInput.value = isNaN(v) ? "" : (v / 29.5735).toFixed(2);
+    };
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
 
     renderInventory();
     renderRecipes();
