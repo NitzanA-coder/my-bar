@@ -25,15 +25,11 @@
       font-family: system-ui, -apple-system, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding: 16px 14px 48px;
+      padding: 16px 14px 56px;
     }
     h1 { margin: 0 0 4px; font-size: 1.35rem; }
     .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 14px; }
-    .tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
     .tab-btn {
       flex: 1;
       border: 1px solid var(--border);
@@ -58,6 +54,9 @@
       margin-bottom: 14px;
     }
     .section-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 10px; }
+    .cat-block { margin-bottom: 12px; }
+    .cat-block:last-child { margin-bottom: 0; }
+    .cat-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
     .chips { display: flex; flex-wrap: wrap; gap: 8px; }
     .chip {
       border: 1px solid var(--border);
@@ -96,6 +95,12 @@
       background: var(--accent);
       color: #12151b;
       font-weight: 700;
+    }
+    .btn.ok-btn {
+      border-color: rgba(56, 183, 120, 0.45);
+      background: rgba(56, 183, 120, 0.14);
+      color: #8ee8ba;
+      font-weight: 600;
     }
     .btn.danger {
       border-color: rgba(224, 108, 117, 0.4);
@@ -167,17 +172,30 @@
       align-items: center;
       gap: 8px;
     }
+    .actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .timer-box {
+      margin-top: 10px;
+      background: #12151b;
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .timer-num { font-size: 1.25rem; font-weight: 800; color: #ffd399; font-variant-numeric: tabular-nums; }
     .notes-area {
       margin-top: 10px;
       border-top: 1px solid var(--border);
       padding-top: 10px;
     }
-    .stars {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      margin-bottom: 8px;
-    }
+    .stars { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
     .star-btn {
       background: transparent;
       border: none;
@@ -188,16 +206,17 @@
       line-height: 1;
     }
     .star-btn.filled { color: var(--accent); }
-    .note-input {
-      font-size: 0.84rem;
-      padding: 7px 9px;
-      border-radius: 8px;
+    .note-input { font-size: 0.84rem; padding: 7px 9px; border-radius: 8px; }
+    .conv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hist-item {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
     }
-    .conv-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
+    .hist-item:last-child { border-bottom: none; }
     .toast {
       position: fixed;
       bottom: 18px;
@@ -216,17 +235,22 @@
 </head>
 <body>
   <h1>הבר שלי</h1>
-  <div class="sub">מלאי, מתכונים אישיים, דירוגים והמרות • נשמר אוטומטית</div>
+  <div class="sub">מלאי מסווג, חיפוש, הכנה עם טיימר, היסטוריה והמרות</div>
 
   <div class="tabs">
     <button class="tab-btn active" data-tab="recipesTab">קוקטיילים ומלאי</button>
     <button class="tab-btn" data-tab="toolsTab">סירופים והמרות</button>
+    <button class="tab-btn" data-tab="historyTab">היסטוריה</button>
   </div>
 
   <div id="recipesTab">
     <div class="section">
       <div class="section-title">מה יש עכשיו בבית / בבר</div>
-      <div id="inventory" class="chips"></div>
+      <div id="inventory"></div>
+    </div>
+
+    <div class="form-row">
+      <input id="searchInput" type="search" placeholder="חיפוש קוקטייל או מרכיב (למשל: Godfather, שוופס, וויסקי)..." />
     </div>
 
     <div class="toolbar">
@@ -308,25 +332,37 @@
     </div>
   </div>
 
+  <div id="historyTab" class="hidden">
+    <div class="section">
+      <div class="section-title">הוכנו לאחרונה</div>
+      <div id="historyList"></div>
+      <div style="margin-top:10px;">
+        <button class="btn danger" id="clearHistoryBtn">נקה היסטוריה</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
   <script>
     const INVENTORY_KEY = "bar_mvp_inventory_v1";
     const CUSTOM_RECIPES_KEY = "bar_mvp_custom_recipes_v1";
     const META_KEY = "bar_mvp_recipe_meta_v1";
+    const HISTORY_KEY = "bar_mvp_history_v1";
 
-    const BASE_INGREDIENTS = [
-      "וויסקי",
-      "Drambuie",
-      "Disaronno",
-      "Grand Marnier",
-      "Unicum Orange Bitter",
-      "ורמוט",
-      "מיץ אשכוליות טרי",
-      "מיץ לימון טרי",
-      "מיץ רימון",
-      "שוופס לימונדה זירו",
-      "סירופ סוכר"
+    const INGREDIENT_CATEGORIES = [
+      {
+        label: "בסיס, ליקרים וביטרים",
+        items: ["וויסקי", "Drambuie", "Disaronno", "Grand Marnier", "Unicum Orange Bitter", "ורמוט"]
+      },
+      {
+        label: "מיצים וסירופים",
+        items: ["מיץ אשכוליות טרי", "מיץ לימון טרי", "מיץ רימון", "סירופ סוכר"]
+      },
+      {
+        label: "מוגזים ותוספות",
+        items: ["שוופס לימונדה זירו"]
+      }
     ];
 
     const BASE_RECIPES = [
@@ -390,9 +426,15 @@
     let owned = new Set(JSON.parse(localStorage.getItem(INVENTORY_KEY) || "[]"));
     let customRecipes = JSON.parse(localStorage.getItem(CUSTOM_RECIPES_KEY) || "[]");
     let recipeMeta = JSON.parse(localStorage.getItem(META_KEY) || "{}");
+    let historyLog = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+
     let filterMode = "all";
+    let searchQuery = "";
     let multiplier = 1;
     let highlightedId = null;
+    let activePrepId = null;
+    let timerInterval = null;
+    let timerRemaining = 0;
 
     function showToast(msg) {
       const t = document.getElementById("toast");
@@ -402,24 +444,25 @@
       window._toastTimer = setTimeout(() => t.classList.add("hidden"), 2500);
     }
 
-    function saveInventory() {
-      localStorage.setItem(INVENTORY_KEY, JSON.stringify([...owned]));
-    }
-    function saveCustomRecipes() {
-      localStorage.setItem(CUSTOM_RECIPES_KEY, JSON.stringify(customRecipes));
-    }
-    function saveMeta() {
-      localStorage.setItem(META_KEY, JSON.stringify(recipeMeta));
-    }
+    function saveInventory() { localStorage.setItem(INVENTORY_KEY, JSON.stringify([...owned])); }
+    function saveCustomRecipes() { localStorage.setItem(CUSTOM_RECIPES_KEY, JSON.stringify(customRecipes)); }
+    function saveMeta() { localStorage.setItem(META_KEY, JSON.stringify(recipeMeta)); }
+    function saveHistory() { localStorage.setItem(HISTORY_KEY, JSON.stringify(historyLog)); }
+    function getMeta(id) { return recipeMeta[id] || { rating: 0, note: "" }; }
 
-    function getMeta(id) {
-      return recipeMeta[id] || { rating: 0, note: "" };
+    function getCategorizedIngredients() {
+      const known = new Set(INGREDIENT_CATEGORIES.flatMap((c) => c.items));
+      const extra = [];
+      customRecipes.forEach((r) => r.items.forEach((i) => {
+        if (!known.has(i.name) && !extra.includes(i.name)) extra.push(i.name);
+      }));
+      const cats = INGREDIENT_CATEGORIES.map((c) => ({ ...c, items: [...c.items] }));
+      if (extra.length) cats.push({ label: "מותאמים אישית", items: extra });
+      return cats;
     }
 
     function getAllIngredients() {
-      const all = new Set(BASE_INGREDIENTS);
-      customRecipes.forEach((r) => r.items.forEach((i) => all.add(i.name)));
-      return [...all];
+      return getCategorizedIngredients().flatMap((c) => c.items);
     }
 
     function renderIngredientsDatalist() {
@@ -430,19 +473,28 @@
     function renderInventory() {
       const box = document.getElementById("inventory");
       box.innerHTML = "";
-      getAllIngredients().forEach((name) => {
-        const el = document.createElement("button");
-        el.type = "button";
-        el.className = "chip" + (owned.has(name) ? " active" : "");
-        el.textContent = name;
-        el.onclick = () => {
-          if (owned.has(name)) owned.delete(name);
-          else owned.add(name);
-          saveInventory();
-          renderInventory();
-          renderRecipes();
-        };
-        box.appendChild(el);
+      getCategorizedIngredients().forEach((cat) => {
+        const block = document.createElement("div");
+        block.className = "cat-block";
+        block.innerHTML = `<div class="cat-label">${cat.label}</div>`;
+        const chips = document.createElement("div");
+        chips.className = "chips";
+        cat.items.forEach((name) => {
+          const el = document.createElement("button");
+          el.type = "button";
+          el.className = "chip" + (owned.has(name) ? " active" : "");
+          el.textContent = name;
+          el.onclick = () => {
+            if (owned.has(name)) owned.delete(name);
+            else owned.add(name);
+            saveInventory();
+            renderInventory();
+            renderRecipes();
+          };
+          chips.appendChild(el);
+        });
+        block.appendChild(chips);
+        box.appendChild(block);
       });
       renderIngredientsDatalist();
     }
@@ -456,19 +508,67 @@
         .sort((a, b) => a.countMissing - b.countMissing);
     }
 
+    function startTimer(sec) {
+      clearInterval(timerInterval);
+      timerRemaining = sec;
+      updateTimerDisplay();
+      timerInterval = setInterval(() => {
+        timerRemaining -= 1;
+        if (timerRemaining <= 0) {
+          clearInterval(timerInterval);
+          timerRemaining = 0;
+          updateTimerDisplay();
+          showToast("הטיימר הסתיים!");
+          if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
+          return;
+        }
+        updateTimerDisplay();
+      }, 1000);
+    }
+
+    function updateTimerDisplay() {
+      const el = document.getElementById("timerReadout");
+      if (el) el.textContent = `${timerRemaining}s`;
+    }
+
+    function logMade(recipe) {
+      const now = new Date();
+      const stamp = now.toLocaleString("he-IL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+      historyLog.unshift({ name: recipe.name, mult: multiplier, stamp });
+      historyLog = historyLog.slice(0, 40);
+      saveHistory();
+      renderHistory();
+      showToast(`נרשם בהיסטוריה: ${recipe.name}`);
+    }
+
+    function renderHistory() {
+      const box = document.getElementById("historyList");
+      if (!historyLog.length) {
+        box.innerHTML = '<div class="meta">עדיין לא נרשמו הכנות.</div>';
+        return;
+      }
+      box.innerHTML = historyLog
+        .map((h) => `<div class="hist-item"><span><strong>${h.name}</strong> (x${h.mult})</span><span class="meta" style="margin:0;">${h.stamp}</span></div>`)
+        .join("");
+    }
+
     function renderRecipes() {
       const container = document.getElementById("recipes");
       container.innerHTML = "";
-      const enriched = getEnrichedRecipes();
+      const q = searchQuery.trim().toLowerCase();
 
-      const filtered = enriched.filter((r) => {
-        if (filterMode === "ready") return r.countMissing === 0;
-        if (filterMode === "almost") return r.countMissing === 1;
-        return true;
+      const filtered = getEnrichedRecipes().filter((r) => {
+        if (filterMode === "ready" && r.countMissing !== 0) return false;
+        if (filterMode === "almost" && r.countMissing !== 1) return false;
+        if (!q) return true;
+        const inName = r.name.toLowerCase().includes(q);
+        const inVibe = (r.vibe || "").toLowerCase().includes(q);
+        const inItems = r.items.some((i) => i.name.toLowerCase().includes(q));
+        return inName || inVibe || inItems;
       });
 
       if (!filtered.length) {
-        container.innerHTML = '<div class="section">אין מתכונים שמתאימים לפילטר הנוכחי.</div>';
+        container.innerHTML = '<div class="section">אין מתכונים שמתאימים לסינון או לחיפוש.</div>';
         return;
       }
 
@@ -497,6 +597,21 @@
           ? `<button class="btn danger" data-del="${r.id}">מחק</button>`
           : "";
 
+        const isPrepOpen = activePrepId === r.id;
+        const prepPanelHtml = isPrepOpen
+          ? `<div class="timer-box">
+              <div>
+                <div class="meta" style="margin:0;">טיימר ערבוב / שקשוק</div>
+                <div class="timer-num" id="timerReadout">${timerRemaining}s</div>
+              </div>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn" data-sec="15">15s</button>
+                <button type="button" class="btn" data-sec="30">30s</button>
+                <button type="button" class="btn danger" id="stopTimerBtn">עצור</button>
+              </div>
+            </div>`
+          : "";
+
         const starsHtml = [1, 2, 3, 4, 5]
           .map((n) => `<button type="button" class="star-btn ${m.rating >= n ? "filled" : ""}" data-rate="${n}">★</button>`)
           .join("");
@@ -513,6 +628,11 @@
             <span>${r.prep || ""}</span>
             ${deleteBtnHtml}
           </div>
+          <div class="actions-row">
+            <button type="button" class="btn" data-prep="${r.id}">${isPrepOpen ? "סגור הכנה" : "מצב הכנה"}</button>
+            <button type="button" class="btn ok-btn" data-made="${r.id}">הכנתי היום</button>
+          </div>
+          ${prepPanelHtml}
           <div class="notes-area">
             <div class="stars">
               <span class="meta" style="margin:0;">דירוג:</span>
@@ -521,6 +641,28 @@
             <input class="note-input" type="text" placeholder="הערה אישית (למשל: פחות לימון, קרח גדול)..." value="${(m.note || "").replace(/"/g, "&quot;")}" />
           </div>
         `;
+
+        card.querySelector("[data-prep]").onclick = () => {
+          activePrepId = activePrepId === r.id ? null : r.id;
+          clearInterval(timerInterval);
+          timerRemaining = 0;
+          renderRecipes();
+        };
+
+        card.querySelectorAll("[data-sec]").forEach((b) => {
+          b.onclick = () => startTimer(Number(b.dataset.sec));
+        });
+
+        const stopBtn = card.querySelector("#stopTimerBtn");
+        if (stopBtn) {
+          stopBtn.onclick = () => {
+            clearInterval(timerInterval);
+            timerRemaining = 0;
+            updateTimerDisplay();
+          };
+        }
+
+        card.querySelector("[data-made]").onclick = () => logMade(r);
 
         card.querySelectorAll("[data-rate]").forEach((btn) => {
           btn.onclick = () => {
@@ -578,8 +720,14 @@
         const target = btn.dataset.tab;
         document.getElementById("recipesTab").classList.toggle("hidden", target !== "recipesTab");
         document.getElementById("toolsTab").classList.toggle("hidden", target !== "toolsTab");
+        document.getElementById("historyTab").classList.toggle("hidden", target !== "historyTab");
       };
     });
+
+    document.getElementById("searchInput").oninput = (e) => {
+      searchQuery = e.target.value;
+      renderRecipes();
+    };
 
     const addFormSection = document.getElementById("addFormSection");
     document.getElementById("toggleFormBtn").onclick = () => {
@@ -630,6 +778,8 @@
       const pick = pool[Math.floor(Math.random() * pool.length)];
       highlightedId = pick.id;
       filterMode = "all";
+      searchQuery = "";
+      document.getElementById("searchInput").value = "";
       document.querySelectorAll("[data-filter]").forEach((b) => {
         b.classList.toggle("active", b.dataset.filter === "all");
       });
@@ -663,6 +813,13 @@
       renderRecipes();
     };
 
+    document.getElementById("clearHistoryBtn").onclick = () => {
+      historyLog = [];
+      saveHistory();
+      renderHistory();
+      showToast("ההיסטוריה נוקתה");
+    };
+
     const ozInput = document.getElementById("ozInput");
     const mlInput = document.getElementById("mlInput");
     ozInput.oninput = () => {
@@ -680,6 +837,7 @@
 
     renderInventory();
     renderRecipes();
+    renderHistory();
   </script>
 </body>
 </html>
