@@ -78,7 +78,7 @@
       gap: 8px;
       flex-wrap: wrap;
       align-items: center;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .btn {
       border: 1px solid var(--border);
@@ -89,7 +89,7 @@
       font-size: 0.85rem;
       cursor: pointer;
     }
-    .btn.active { border-color: var(--accent); background: var(--accent-soft); }
+    .btn.active { border-color: var(--accent); background: var(--accent-soft); color: #ffd399; font-weight: 600; }
     .btn.primary {
       border-color: var(--accent);
       background: var(--accent);
@@ -127,6 +127,7 @@
       font-size: 0.9rem;
       font-family: inherit;
     }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .ing-input-row {
       display: grid;
       grid-template-columns: 1fr 82px auto;
@@ -148,6 +149,7 @@
     }
     .recipe-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .recipe-name { font-weight: 700; font-size: 1.05rem; }
+    .badges-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .badge {
       font-size: 0.75rem;
       padding: 4px 8px;
@@ -158,7 +160,9 @@
     .badge.ok { background: rgba(56, 183, 120, 0.18); color: #7ae2ae; }
     .badge.warn { background: rgba(224, 177, 75, 0.18); color: #f4d482; }
     .badge.no { background: rgba(255, 255, 255, 0.06); color: var(--muted); }
-    .meta { color: var(--muted); font-size: 0.82rem; margin: 4px 0 10px; }
+    .badge.tag { background: rgba(229, 154, 60, 0.14); color: #ffd399; }
+    .meta { color: var(--muted); font-size: 0.82rem; margin: 4px 0 8px; }
+    .glass-line { font-size: 0.82rem; color: #c7d0df; margin-bottom: 8px; }
     ul { margin: 0 0 10px; padding-right: 18px; font-size: 0.92rem; }
     li { margin-bottom: 4px; }
     .missing { color: #f4d482; font-size: 0.83rem; margin-bottom: 8px; }
@@ -172,12 +176,7 @@
       align-items: center;
       gap: 8px;
     }
-    .actions-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 10px;
-    }
+    .actions-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
     .timer-box {
       margin-top: 10px;
       background: #12151b;
@@ -235,7 +234,7 @@
 </head>
 <body>
   <h1>הבר שלי</h1>
-  <div class="sub">מלאי מסווג, חיפוש, הכנה עם טיימר, היסטוריה והמרות</div>
+  <div class="sub">מלאי מסווג, חיפוש, סגנונות, כוסות, חוזק משוער ומצב אורחים</div>
 
   <div class="tabs">
     <button class="tab-btn active" data-tab="recipesTab">קוקטיילים ומלאי</button>
@@ -244,35 +243,66 @@
   </div>
 
   <div id="recipesTab">
-    <div class="section">
+    <div id="inventorySection" class="section">
       <div class="section-title">מה יש עכשיו בבית / בבר</div>
       <div id="inventory"></div>
     </div>
 
     <div class="form-row">
-      <input id="searchInput" type="search" placeholder="חיפוש קוקטייל או מרכיב (למשל: Godfather, שוופס, וויסקי)..." />
+      <input id="searchInput" type="search" placeholder="חיפוש קוקטייל, כוס או מרכיב (למשל: Godfather, שוופס, וויסקי)..." />
     </div>
 
     <div class="toolbar">
       <button class="btn primary" id="toggleFormBtn">+ מתכון חדש</button>
       <button class="btn" id="surpriseBtn">🎲 הפתע אותי</button>
-      <button class="btn active" data-filter="all">הכל</button>
-      <button class="btn" data-filter="ready">מוכן להכנה</button>
-      <button class="btn" data-filter="almost">חסר רכיב 1</button>
-      <button class="btn" id="multBtn" data-mult="1">כמות: x1</button>
+      <button class="btn" id="guestBtn">מצב אורחים: כבוי</button>
+      <button class="btn" id="multBtn">כמות: x1</button>
       <button class="btn" id="resetBtn">אפס סימון</button>
     </div>
 
+    <div class="toolbar">
+      <button class="btn active" data-avail="all">הכל</button>
+      <button class="btn" data-avail="ready">מוכן להכנה</button>
+      <button class="btn" data-avail="almost">חסר רכיב 1</button>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn active" data-style="all">כל הסגנונות</button>
+      <button class="btn" data-style="spritz">שפריץ / קליל</button>
+      <button class="btn" data-style="strong">חזק / לילה</button>
+      <button class="btn" data-style="sour">חמוץ-מריר</button>
+    </div>
+
     <div id="addFormSection" class="section hidden">
-      <div class="section-title">הוספת קוקטייל חדש</div>
+      <div class="section-title">הוספת / עריכת קוקטייל</div>
       <form id="addRecipeForm">
         <div class="form-row">
           <label for="rName">שם הקוקטייל</label>
           <input id="rName" type="text" placeholder="למשל: אולד פאשן כתום" required />
         </div>
-        <div class="form-row">
-          <label for="rVibe">סגנון / פרופיל טעם</label>
-          <input id="rVibe" type="text" placeholder="למשל: מרענן • הדרי" />
+        <div class="grid-2">
+          <div class="form-row">
+            <label for="rVibe">סגנון / פרופיל טעם</label>
+            <input id="rVibe" type="text" placeholder="למשל: מרענן • הדרי" />
+          </div>
+          <div class="form-row">
+            <label for="rStyle">קטגוריית סגנון</label>
+            <select id="rStyle">
+              <option value="spritz">שפריץ / קליל</option>
+              <option value="strong">חזק / לילה</option>
+              <option value="sour">חמוץ-מריר</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-row">
+            <label for="rGlass">כוס מומלצת</label>
+            <input id="rGlass" type="text" placeholder="אולד-פאשן / כוס גבוהה" />
+          </div>
+          <div class="form-row">
+            <label for="rIce">קרח והגשה</label>
+            <input id="rIce" type="text" placeholder="קרח גדול / קרח כתוש" />
+          </div>
         </div>
         <div class="form-row">
           <label>מרכיבים (אפשר לבחור קיים או להקליד חדש)</label>
@@ -350,6 +380,15 @@
     const META_KEY = "bar_mvp_recipe_meta_v1";
     const HISTORY_KEY = "bar_mvp_history_v1";
 
+    const ABV_ESTIMATES = {
+      "וויסקי": 40,
+      "Drambuie": 40,
+      "Disaronno": 28,
+      "Grand Marnier": 40,
+      "Unicum Orange Bitter": 34,
+      "ורמוט": 16
+    };
+
     const INGREDIENT_CATEGORIES = [
       {
         label: "בסיס, ליקרים וביטרים",
@@ -370,6 +409,9 @@
         id: "base_1",
         name: "Godfather סקוטי-איטלקי",
         vibe: "חזק • ערב",
+        style: "strong",
+        glass: "אולד-פאשן",
+        ice: "קרח גדול",
         items: [
           { name: "וויסקי", ml: 45 },
           { name: "Disaronno", ml: 20 },
@@ -381,6 +423,9 @@
         id: "base_2",
         name: "שפריץ תפוז-מריר מרענן",
         vibe: "מרענן • קליל",
+        style: "spritz",
+        glass: "כוס גבוהה",
+        ice: "הרבה קרח + קליפת הדרים",
         items: [
           { name: "Unicum Orange Bitter", ml: 40 },
           { name: "מיץ אשכוליות טרי", ml: 50 },
@@ -392,6 +437,9 @@
         id: "base_3",
         name: "הדרים חמוץ-אגוזי",
         vibe: "חמוץ-מריר • מאוזן",
+        style: "sour",
+        glass: "כוס מקוררת / קופ",
+        ice: "משוקשק ומסונן",
         items: [
           { name: "Disaronno", ml: 45 },
           { name: "מיץ לימון טרי", ml: 25 },
@@ -403,6 +451,9 @@
         id: "base_4",
         name: "מנהטן / קלאסי מריר-מתוק",
         vibe: "קלאסי • ארומטי",
+        style: "strong",
+        glass: "אולד-פאשן או קופ",
+        ice: "קרח גדול או ללא קרח",
         items: [
           { name: "וויסקי", ml: 50 },
           { name: "ורמוט", ml: 25 },
@@ -414,6 +465,9 @@
         id: "base_5",
         name: "רימון-הדרים קליל",
         vibe: "חמצמץ • שפריץ",
+        style: "spritz",
+        glass: "כוס גבוהה",
+        ice: "קרח רגיל",
         items: [
           { name: "Grand Marnier", ml: 35 },
           { name: "מיץ רימון", ml: 45 },
@@ -423,18 +477,25 @@
       }
     ];
 
+    const MULT_STEPS = [0.5, 1, 2, 3];
+
     let owned = new Set(JSON.parse(localStorage.getItem(INVENTORY_KEY) || "[]"));
     let customRecipes = JSON.parse(localStorage.getItem(CUSTOM_RECIPES_KEY) || "[]");
     let recipeMeta = JSON.parse(localStorage.getItem(META_KEY) || "{}");
     let historyLog = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
 
-    let filterMode = "all";
+    let availFilter = "all";
+    let styleFilter = "all";
     let searchQuery = "";
-    let multiplier = 1;
+    let multIdx = 1;
+    let guestMode = false;
     let highlightedId = null;
     let activePrepId = null;
     let timerInterval = null;
     let timerRemaining = 0;
+
+    function getMult() { return MULT_STEPS[multIdx]; }
+    function scaleMl(ml) { return Math.round(ml * getMult()); }
 
     function showToast(msg) {
       const t = document.getElementById("toast");
@@ -449,6 +510,15 @@
     function saveMeta() { localStorage.setItem(META_KEY, JSON.stringify(recipeMeta)); }
     function saveHistory() { localStorage.setItem(HISTORY_KEY, JSON.stringify(historyLog)); }
     function getMeta(id) { return recipeMeta[id] || { rating: 0, note: "" }; }
+
+    function estimateAbv(recipe) {
+      const totalMl = recipe.items.reduce((s, i) => s + i.ml, 0) || 1;
+      const alcoholMl = recipe.items.reduce((s, i) => s + i.ml * ((ABV_ESTIMATES[i.name] || 0) / 100), 0);
+      const pct = Math.round((alcoholMl / totalMl) * 100);
+      if (pct >= 24) return `חזק (~${pct}%)`;
+      if (pct >= 12) return `בינוני (~${pct}%)`;
+      return `קליל (~${pct}%)`;
+    }
 
     function getCategorizedIngredients() {
       const known = new Set(INGREDIENT_CATEGORIES.flatMap((c) => c.items));
@@ -534,7 +604,7 @@
     function logMade(recipe) {
       const now = new Date();
       const stamp = now.toLocaleString("he-IL", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-      historyLog.unshift({ name: recipe.name, mult: multiplier, stamp });
+      historyLog.unshift({ name: recipe.name, mult: getMult(), stamp });
       historyLog = historyLog.slice(0, 40);
       saveHistory();
       renderHistory();
@@ -552,19 +622,35 @@
         .join("");
     }
 
+    function openCloneForm(recipe) {
+      const section = document.getElementById("addFormSection");
+      section.classList.remove("hidden");
+      document.getElementById("rName").value = `${recipe.name} (הגרסה שלי)`;
+      document.getElementById("rVibe").value = recipe.vibe || "";
+      document.getElementById("rStyle").value = recipe.style || "spritz";
+      document.getElementById("rGlass").value = recipe.glass || "";
+      document.getElementById("rIce").value = recipe.ice || "";
+      document.getElementById("rPrep").value = recipe.prep || "";
+
+      const wrap = document.getElementById("ingInputs");
+      wrap.innerHTML = "";
+      recipe.items.forEach((it) => addIngredientRow(it.name, scaleMl(it.ml)));
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+      showToast("נטען עותק לעריכה");
+    }
+
     function renderRecipes() {
       const container = document.getElementById("recipes");
       container.innerHTML = "";
       const q = searchQuery.trim().toLowerCase();
 
       const filtered = getEnrichedRecipes().filter((r) => {
-        if (filterMode === "ready" && r.countMissing !== 0) return false;
-        if (filterMode === "almost" && r.countMissing !== 1) return false;
+        if (availFilter === "ready" && r.countMissing !== 0) return false;
+        if (availFilter === "almost" && r.countMissing !== 1) return false;
+        if (styleFilter !== "all" && (r.style || "spritz") !== styleFilter) return false;
         if (!q) return true;
-        const inName = r.name.toLowerCase().includes(q);
-        const inVibe = (r.vibe || "").toLowerCase().includes(q);
-        const inItems = r.items.some((i) => i.name.toLowerCase().includes(q));
-        return inName || inVibe || inItems;
+        const hay = `${r.name} ${r.vibe || ""} ${r.glass || ""} ${r.ice || ""} ${r.items.map((i) => i.name).join(" ")}`.toLowerCase();
+        return hay.includes(q);
       });
 
       if (!filtered.length) {
@@ -584,20 +670,20 @@
 
         const itemsHtml = r.items
           .map((i) => {
-            const mark = owned.has(i.name) ? "✓" : "✕";
-            return `<li>${mark} ${i.name} — <strong>${i.ml * multiplier} מ"ל</strong></li>`;
+            const mark = guestMode ? "•" : (owned.has(i.name) ? "✓" : "✕");
+            return `<li>${mark} ${i.name} — <strong>${scaleMl(i.ml)} מ"ל</strong></li>`;
           })
           .join("");
 
-        const missingHtml = r.missing.length
+        const missingHtml = !guestMode && r.missing.length
           ? `<div class="missing">חסר: ${r.missing.join(", ")}</div>`
           : "";
 
-        const deleteBtnHtml = r.isCustom
+        const deleteBtnHtml = !guestMode && r.isCustom
           ? `<button class="btn danger" data-del="${r.id}">מחק</button>`
           : "";
 
-        const isPrepOpen = activePrepId === r.id;
+        const isPrepOpen = !guestMode && activePrepId === r.id;
         const prepPanelHtml = isPrepOpen
           ? `<div class="timer-box">
               <div>
@@ -613,98 +699,111 @@
           : "";
 
         const starsHtml = [1, 2, 3, 4, 5]
-          .map((n) => `<button type="button" class="star-btn ${m.rating >= n ? "filled" : ""}" data-rate="${n}">★</button>`)
+          .map((n) => `<button type="button" class="star-btn ${m.rating >= n ? "filled" : ""}" data-rate="${n}" ${guestMode ? "disabled" : ""}>★</button>`)
           .join("");
+
+        const glassParts = [r.glass ? `כוס: ${r.glass}` : "", r.ice ? `קרח: ${r.ice}` : ""].filter(Boolean);
 
         card.innerHTML = `
           <div class="recipe-top">
             <div class="recipe-name">${r.name}</div>
-            <span class="badge ${badgeClass}">${badgeText}</span>
+            <div class="badges-row">
+              <span class="badge tag">${estimateAbv(r)}</span>
+              ${guestMode ? "" : `<span class="badge ${badgeClass}">${badgeText}</span>`}
+            </div>
           </div>
           <div class="meta">${r.vibe || "מותאם אישית"}</div>
+          ${glassParts.length ? `<div class="glass-line">${glassParts.join(" • ")}</div>` : ""}
           <ul>${itemsHtml}</ul>
           ${missingHtml}
           <div class="prep">
             <span>${r.prep || ""}</span>
             ${deleteBtnHtml}
           </div>
-          <div class="actions-row">
-            <button type="button" class="btn" data-prep="${r.id}">${isPrepOpen ? "סגור הכנה" : "מצב הכנה"}</button>
-            <button type="button" class="btn ok-btn" data-made="${r.id}">הכנתי היום</button>
-          </div>
+          ${guestMode ? "" : `
+            <div class="actions-row">
+              <button type="button" class="btn" data-prep="${r.id}">${isPrepOpen ? "סגור הכנה" : "מצב הכנה"}</button>
+              <button type="button" class="btn" data-clone="${r.id}">גרסה שלי</button>
+              <button type="button" class="btn ok-btn" data-made="${r.id}">הכנתי היום</button>
+            </div>
+          `}
           ${prepPanelHtml}
           <div class="notes-area">
             <div class="stars">
               <span class="meta" style="margin:0;">דירוג:</span>
               ${starsHtml}
             </div>
-            <input class="note-input" type="text" placeholder="הערה אישית (למשל: פחות לימון, קרח גדול)..." value="${(m.note || "").replace(/"/g, "&quot;")}" />
+            ${guestMode
+              ? (m.note ? `<div class="meta" style="margin:0;">הערה: ${m.note}</div>` : "")
+              : `<input class="note-input" type="text" placeholder="הערה אישית (למשל: פחות לימון, קרח גדול)..." value="${(m.note || "").replace(/"/g, "&quot;")}" />`
+            }
           </div>
         `;
 
-        card.querySelector("[data-prep]").onclick = () => {
-          activePrepId = activePrepId === r.id ? null : r.id;
-          clearInterval(timerInterval);
-          timerRemaining = 0;
-          renderRecipes();
-        };
-
-        card.querySelectorAll("[data-sec]").forEach((b) => {
-          b.onclick = () => startTimer(Number(b.dataset.sec));
-        });
-
-        const stopBtn = card.querySelector("#stopTimerBtn");
-        if (stopBtn) {
-          stopBtn.onclick = () => {
+        if (!guestMode) {
+          card.querySelector("[data-prep]").onclick = () => {
+            activePrepId = activePrepId === r.id ? null : r.id;
             clearInterval(timerInterval);
             timerRemaining = 0;
-            updateTimerDisplay();
+            renderRecipes();
           };
-        }
+          card.querySelector("[data-clone]").onclick = () => openCloneForm(r);
+          card.querySelector("[data-made]").onclick = () => logMade(r);
 
-        card.querySelector("[data-made]").onclick = () => logMade(r);
+          card.querySelectorAll("[data-sec]").forEach((b) => {
+            b.onclick = () => startTimer(Number(b.dataset.sec));
+          });
+          const stopBtn = card.querySelector("#stopTimerBtn");
+          if (stopBtn) {
+            stopBtn.onclick = () => {
+              clearInterval(timerInterval);
+              timerRemaining = 0;
+              updateTimerDisplay();
+            };
+          }
 
-        card.querySelectorAll("[data-rate]").forEach((btn) => {
-          btn.onclick = () => {
-            const val = Number(btn.dataset.rate);
+          card.querySelectorAll("[data-rate]").forEach((btn) => {
+            btn.onclick = () => {
+              const val = Number(btn.dataset.rate);
+              const cur = getMeta(r.id);
+              recipeMeta[r.id] = { ...cur, rating: cur.rating === val ? 0 : val };
+              saveMeta();
+              renderRecipes();
+            };
+          });
+
+          const noteInput = card.querySelector(".note-input");
+          noteInput.onchange = () => {
             const cur = getMeta(r.id);
-            recipeMeta[r.id] = { ...cur, rating: cur.rating === val ? 0 : val };
+            recipeMeta[r.id] = { ...cur, note: noteInput.value.trim() };
             saveMeta();
-            renderRecipes();
+            showToast("ההערה נשמרה");
           };
-        });
 
-        const noteInput = card.querySelector(".note-input");
-        noteInput.onchange = () => {
-          const cur = getMeta(r.id);
-          recipeMeta[r.id] = { ...cur, note: noteInput.value.trim() };
-          saveMeta();
-          showToast("ההערה נשמרה");
-        };
-
-        const delBtn = card.querySelector("[data-del]");
-        if (delBtn) {
-          delBtn.onclick = () => {
-            customRecipes = customRecipes.filter((cr) => cr.id !== r.id);
-            delete recipeMeta[r.id];
-            saveCustomRecipes();
-            saveMeta();
-            renderInventory();
-            renderRecipes();
-          };
+          const delBtn = card.querySelector("[data-del]");
+          if (delBtn) {
+            delBtn.onclick = () => {
+              customRecipes = customRecipes.filter((cr) => cr.id !== r.id);
+              delete recipeMeta[r.id];
+              saveCustomRecipes();
+              saveMeta();
+              renderInventory();
+              renderRecipes();
+            };
+          }
         }
 
         container.appendChild(card);
       });
     }
 
-    function addIngredientRow() {
+    function addIngredientRow(name = "", ml = "") {
       const wrap = document.getElementById("ingInputs");
       const row = document.createElement("div");
       row.className = "ing-input-row";
       row.innerHTML = `
-        <input type="text" list="ingredientsList" placeholder="שם מרכיב" class="ing-name" required />
-        <input type="number" min="1" placeholder='מ"ל' class="ing-ml" required />
+        <input type="text" list="ingredientsList" placeholder="שם מרכיב" class="ing-name" value="${name}" required />
+        <input type="number" min="1" placeholder='מ"ל' class="ing-ml" value="${ml}" required />
         <button type="button" class="btn danger">✕</button>
       `;
       row.querySelector("button").onclick = () => {
@@ -738,12 +837,15 @@
       }
     };
     document.getElementById("cancelFormBtn").onclick = () => addFormSection.classList.add("hidden");
-    document.getElementById("addIngRowBtn").onclick = addIngredientRow;
+    document.getElementById("addIngRowBtn").onclick = () => addIngredientRow();
 
     document.getElementById("addRecipeForm").onsubmit = (e) => {
       e.preventDefault();
       const name = document.getElementById("rName").value.trim();
       const vibe = document.getElementById("rVibe").value.trim();
+      const style = document.getElementById("rStyle").value;
+      const glass = document.getElementById("rGlass").value.trim();
+      const ice = document.getElementById("rIce").value.trim();
       const prep = document.getElementById("rPrep").value.trim();
       const items = [...document.querySelectorAll(".ing-input-row")]
         .map((row) => ({
@@ -753,7 +855,17 @@
         .filter((i) => i.name && i.ml > 0);
       if (!name || !items.length) return;
 
-      customRecipes.unshift({ id: "custom_" + Date.now(), isCustom: true, name, vibe, items, prep });
+      customRecipes.unshift({
+        id: "custom_" + Date.now(),
+        isCustom: true,
+        name,
+        vibe,
+        style,
+        glass,
+        ice,
+        items,
+        prep
+      });
       saveCustomRecipes();
       e.target.reset();
       document.getElementById("ingInputs").innerHTML = "";
@@ -764,7 +876,7 @@
     };
 
     document.getElementById("surpriseBtn").onclick = () => {
-      const enriched = getEnrichedRecipes();
+      const enriched = getEnrichedRecipes().filter((r) => styleFilter === "all" || (r.style || "spritz") === styleFilter);
       let pool = enriched.filter((r) => r.countMissing === 0);
       let label = "מוכן להכנה";
       if (!pool.length) {
@@ -775,24 +887,43 @@
         pool = enriched;
         label = "אקראי מהרשימה";
       }
+      if (!pool.length) return;
       const pick = pool[Math.floor(Math.random() * pool.length)];
       highlightedId = pick.id;
-      filterMode = "all";
+      availFilter = "all";
       searchQuery = "";
       document.getElementById("searchInput").value = "";
-      document.querySelectorAll("[data-filter]").forEach((b) => {
-        b.classList.toggle("active", b.dataset.filter === "all");
-      });
+      document.querySelectorAll("[data-avail]").forEach((b) => b.classList.toggle("active", b.dataset.avail === "all"));
       renderRecipes();
       const el = document.getElementById("card_" + pick.id);
       if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
       showToast(`נבחר (${label}): ${pick.name}`);
     };
 
-    document.querySelectorAll("[data-filter]").forEach((btn) => {
+    const guestBtn = document.getElementById("guestBtn");
+    guestBtn.onclick = () => {
+      guestMode = !guestMode;
+      guestBtn.classList.toggle("active", guestMode);
+      guestBtn.textContent = `מצב אורחים: ${guestMode ? "פעיל" : "כבוי"}`;
+      document.getElementById("inventorySection").classList.toggle("hidden", guestMode);
+      document.getElementById("toggleFormBtn").classList.toggle("hidden", guestMode);
+      document.getElementById("resetBtn").classList.toggle("hidden", guestMode);
+      renderRecipes();
+    };
+
+    document.querySelectorAll("[data-avail]").forEach((btn) => {
       btn.onclick = () => {
-        filterMode = btn.dataset.filter;
-        document.querySelectorAll("[data-filter]").forEach((b) => b.classList.remove("active"));
+        availFilter = btn.dataset.avail;
+        document.querySelectorAll("[data-avail]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        renderRecipes();
+      };
+    });
+
+    document.querySelectorAll("[data-style]").forEach((btn) => {
+      btn.onclick = () => {
+        styleFilter = btn.dataset.style;
+        document.querySelectorAll("[data-style]").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         renderRecipes();
       };
@@ -800,9 +931,8 @@
 
     const multBtn = document.getElementById("multBtn");
     multBtn.onclick = () => {
-      multiplier = multiplier === 1 ? 2 : 1;
-      multBtn.dataset.mult = String(multiplier);
-      multBtn.textContent = `כמות: x${multiplier}`;
+      multIdx = (multIdx + 1) % MULT_STEPS.length;
+      multBtn.textContent = `כמות: x${getMult()}`;
       renderRecipes();
     };
 
